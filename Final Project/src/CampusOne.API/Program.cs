@@ -182,6 +182,7 @@ using (var scope = app.Services.CreateScope())
         .GetRequiredService<ApplicationDbContext>();
 
     await ProductCategorySeeder.SeedAsync(dbContext);
+    await UniversityServicesSeeder.SeedAsync(dbContext);
 }
 
 // 8. Configure Swagger

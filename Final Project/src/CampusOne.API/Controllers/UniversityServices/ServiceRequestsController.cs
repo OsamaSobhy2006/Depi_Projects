@@ -98,6 +98,20 @@ public class ServiceRequestsController : ControllerBase
         return Ok(result);
     }
 
+    // GET: /ServiceRequests/all
+    [HttpGet("all")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetAllRequests(
+        CancellationToken cancellationToken)
+    {
+        var requests = await _requestRepository.GetAllRequestsAsync(
+            cancellationToken);
+
+        var result = requests.Select(MapToResponse);
+
+        return Ok(result);
+    }
+
     // GET: /ServiceRequests/{requestId}
     [HttpGet("{requestId:guid}")]
     public async Task<IActionResult> GetMyRequest(
@@ -200,6 +214,4 @@ public class ServiceRequestsController : ControllerBase
             CompletedAt = request.CompletedAt
         };
     }
-
-
 }

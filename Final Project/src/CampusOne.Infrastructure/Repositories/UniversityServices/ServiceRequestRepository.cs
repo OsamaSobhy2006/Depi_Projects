@@ -37,6 +37,16 @@ public class ServiceRequestRepository : IServiceRequestRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<ServiceRequest>> GetAllRequestsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.ServiceRequests
+            .AsNoTracking()
+            .Include(r => r.ServiceItem)
+            .OrderByDescending(r => r.SubmittedAt)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<ServiceRequest?> GetByIdAsync(
         Guid requestId,
         CancellationToken cancellationToken = default)
@@ -69,9 +79,9 @@ public class ServiceRequestRepository : IServiceRequestRepository
     }
 
     public async Task<bool> DeleteStudentRequestAsync(
-    Guid requestId,
-    string studentId,
-    CancellationToken cancellationToken = default)
+        Guid requestId,
+        string studentId,
+        CancellationToken cancellationToken = default)
     {
         var request = await _context.ServiceRequests
             .FirstOrDefaultAsync(
@@ -82,7 +92,6 @@ public class ServiceRequestRepository : IServiceRequestRepository
         if (request == null)
             return false;
 
-        
         if (request.Status != RequestStatus.Pending)
             return false;
 
