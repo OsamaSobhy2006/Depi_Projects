@@ -1,4 +1,5 @@
-﻿using CampusOne.Infrastructure.Identity;
+﻿
+using CampusOne.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +13,7 @@ using System.Text;
 namespace CampusOne.API.Controllers
 {
     [ApiController]
-    [Route("[controller]")] 
+    [Route("[controller]")]
     public class AuthController : ControllerBase
     {
         private readonly UserManager<ApplicationUser> _userManager;
@@ -29,6 +30,7 @@ namespace CampusOne.API.Controllers
             _pictureStorage = pictureStorage;
         }
 
+        // LOGIN
         [AllowAnonymous]
         [HttpPost("login")]
         public async Task<IActionResult> Login(LoginRequest request)
@@ -42,10 +44,10 @@ namespace CampusOne.API.Controllers
             if (await _userManager.IsLockedOutAsync(user))
                 return Unauthorized(new { message = "Account is Temporarily Locked" });
 
-            var PasswordValid = await _userManager.CheckPasswordAsync(
+            var passwordValid = await _userManager.CheckPasswordAsync(
                 user, request.Password);
 
-            if (!PasswordValid)
+            if (!passwordValid)
             {
                 await _userManager.AccessFailedAsync(user);
                 return Unauthorized(new { message = "Invalid Email or Password" });
@@ -54,10 +56,10 @@ namespace CampusOne.API.Controllers
             await _userManager.ResetAccessFailedCountAsync(user);
 
             var response = await CreateTokenResponse(user);
-
             return Ok(response);
         }
 
+        // CURRENT USER
         [Authorize]
         [HttpGet("me")]
         public async Task<IActionResult> GetCurrentUser()
@@ -83,6 +85,7 @@ namespace CampusOne.API.Controllers
             });
         }
 
+        // UPLOAD PROFILE PICTURE
         [Authorize]
         [HttpPost("upload-profile-picture")]
         [Consumes("multipart/form-data")]
@@ -182,10 +185,11 @@ namespace CampusOne.API.Controllers
             });
         }
 
+        // GET PROFILE PICTURE
         [AllowAnonymous]
         [HttpGet("profile-picture/{userId}")]
         public async Task<IActionResult> GetProfilePicture(
-        string userId,
+            string userId,
             CancellationToken cancellationToken)
         {
             var user = await _userManager.FindByIdAsync(userId);
@@ -234,6 +238,7 @@ namespace CampusOne.API.Controllers
             return File(stream, contentType);
         }
 
+        // CHANGE PASSWORD
         [Authorize]
         [HttpPost("change-password")]
         public async Task<IActionResult> ChangePassword(
@@ -258,6 +263,7 @@ namespace CampusOne.API.Controllers
             return Ok(new { message = "Password Changed Successfully" });
         }
 
+        // CREATE JWT TOKEN
         private async Task<AuthResponse> CreateTokenResponse(
             ApplicationUser user)
         {

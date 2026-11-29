@@ -13,6 +13,9 @@ public interface IServiceRequestRepository
         string studentId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<ServiceRequest>> GetAllRequestsAsync(
+        CancellationToken cancellationToken = default);
+
     Task<ServiceRequest?> GetByIdAsync(
         Guid requestId,
         CancellationToken cancellationToken = default);
@@ -26,7 +29,7 @@ public interface IServiceRequestRepository
         CancellationToken cancellationToken = default);
 
     Task<bool> DeleteStudentRequestAsync(
-    Guid requestId,
-    string studentId,
-    CancellationToken cancellationToken = default);
+        Guid requestId,
+        string studentId,
+        CancellationToken cancellationToken = default);
 }
