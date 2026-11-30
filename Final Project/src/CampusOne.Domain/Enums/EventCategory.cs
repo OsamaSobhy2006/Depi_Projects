@@ -10,5 +10,6 @@ public enum EventCategory
     Cultural = 5,
     Career = 6,
     ClubActivity = 7,
+    Conference = 8,
     Other = 99
 }
