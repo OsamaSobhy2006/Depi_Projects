@@ -10,6 +10,7 @@ namespace CampusOne.Services;
 
 public class EventsService : IEventsService
 {
+    private static readonly TimeSpan PastStartGrace = TimeSpan.FromMinutes(2);
     private readonly ApplicationDbContext _db;
 
     public EventsService(ApplicationDbContext db) => _db = db;
@@ -70,6 +71,10 @@ public class EventsService : IEventsService
 
     public async Task<EventDto> CreateAsync(CreateEventDto dto, Guid organizerId, CancellationToken ct = default)
     {
+        var startUtc = ToUtc(dto.StartDateTime);
+        var endUtc = ToUtc(dto.EndDateTime);
+        ValidateSchedule(startUtc, endUtc, requireFutureStart: true);
+
         var ev = new CampusEvent
         {
             Id = Guid.NewGuid(),
@@ -77,7 +82,7 @@ public class EventsService : IEventsService
             Status = dto.PublishImmediately ? EventStatus.Published : EventStatus.Draft,
             CreatedAt = DateTime.UtcNow
         };
-        Apply(ev, dto);
+        Apply(ev, dto, startUtc, endUtc);
 
         _db.Events.Add(ev);
         await _db.SaveChangesAsync(ct);
@@ -93,7 +98,12 @@ public class EventsService : IEventsService
         if (ev.Status is EventStatus.Cancelled or EventStatus.Completed)
             throw new InvalidOperationException("Cancelled or completed events cannot be edited.");
 
-        Apply(ev, dto);
+        var startUtc = ToUtc(dto.StartDateTime);
+        var endUtc = ToUtc(dto.EndDateTime);
+        var startChanged = startUtc != ev.StartDateTime;
+        ValidateSchedule(startUtc, endUtc, requireFutureStart: startChanged);
+
+        Apply(ev, dto, startUtc, endUtc);
         ev.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
 
@@ -216,6 +226,20 @@ public class EventsService : IEventsService
         await tx.CommitAsync(ct);
     }
 
+    private static DateTime ToUtc(DateTime value) =>
+        value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Local).ToUniversalTime();
+
+    private static void ValidateSchedule(DateTime startUtc, DateTime endUtc, bool requireFutureStart)
+    {
+        var nowUtc = DateTime.UtcNow;
+
+        if (requireFutureStart && startUtc < nowUtc - PastStartGrace)
+            throw new ArgumentException("Start time cannot be in the past.");
+
+        if (endUtc <= startUtc)
+            throw new ArgumentException("End time must be after start time.");
+    }
+
     private static IQueryable<CampusEvent> ApplyFilter(IQueryable<CampusEvent> query, EventFilterDto filter)
     {
         if (!string.IsNullOrWhiteSpace(filter.Search))
@@ -229,8 +253,16 @@ public class EventsService : IEventsService
         if (filter.Category.HasValue) query = query.Where(e => e.Category == filter.Category);
         if (filter.Status.HasValue) query = query.Where(e => e.Status == filter.Status);
         if (filter.ClubId.HasValue) query = query.Where(e => e.ClubId == filter.ClubId);
-        if (filter.From.HasValue) query = query.Where(e => e.StartDateTime >= filter.From);
-        if (filter.To.HasValue) query = query.Where(e => e.StartDateTime <= filter.To);
+        if (filter.From.HasValue)
+        {
+            var fromUtc = ToUtc(filter.From.Value);
+            query = query.Where(e => e.StartDateTime >= fromUtc);
+        }
+        if (filter.To.HasValue)
+        {
+            var toUtc = ToUtc(filter.To.Value);
+            query = query.Where(e => e.StartDateTime <= toUtc);
+        }
         if (filter.UpcomingOnly) query = query.Where(e => e.EndDateTime >= DateTime.UtcNow);
 
         return query;
@@ -270,17 +302,17 @@ public class EventsService : IEventsService
             throw new UnauthorizedAccessException("You are not allowed to manage this event.");
     }
 
-    private static void Apply(CampusEvent ev, EventInputDto dto)
+    private static void Apply(CampusEvent ev, EventInputDto dto, DateTime startUtc, DateTime endUtc)
     {
         ev.Title = dto.Title.Trim();
         ev.Description = dto.Description.Trim();
         ev.Category = dto.Category;
-        ev.StartDateTime = dto.StartDateTime.ToUniversalTime();
-        ev.EndDateTime = dto.EndDateTime.ToUniversalTime();
+        ev.StartDateTime = startUtc;
+        ev.EndDateTime = endUtc;
         ev.Location = dto.Location.Trim();
         ev.Latitude = dto.Latitude;
         ev.Longitude = dto.Longitude;
-        ev.ImageUrl = dto.ImageUrl;
+        ev.ImageUrl = string.IsNullOrWhiteSpace(dto.ImageUrl) ? null : dto.ImageUrl.Trim();
         ev.Capacity = dto.Capacity;
         ev.ClubId = dto.ClubId;
     }
