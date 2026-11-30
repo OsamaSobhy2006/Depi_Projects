@@ -78,6 +78,7 @@ builder.Services.AddHttpClient<IImageComparisonService, ImageComparisonService>(
 builder.Services.AddScoped<ILostAndFoundService, LostAndFoundService>();
 builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
 builder.Services.AddScoped<IClubService, ClubService>();
+builder.Services.AddScoped<IEventsService, EventsService>();
 
 
 // 2. Configure CORS

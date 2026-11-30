@@ -52,6 +52,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<Announcement> Announcements => Set<Announcement>();
     public DbSet<Club> Clubs => Set<Club>();
     public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
+    public DbSet<CampusEvent> Events => Set<CampusEvent>();
+    public DbSet<EventRegistration> EventRegistrations => Set<EventRegistration>();
 
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -708,6 +710,41 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             b.Property(m => m.UserId).IsRequired().HasMaxLength(450);
             b.HasIndex(m => new { m.ClubId, m.UserId }).IsUnique();
             b.HasIndex(m => m.UserId);
+        });
+
+        builder.Entity<CampusEvent>(e =>
+        {
+            e.ToTable("Events");
+            e.HasKey(x => x.Id);
+
+            e.Property(x => x.Title).IsRequired().HasMaxLength(200);
+            e.Property(x => x.Description).IsRequired().HasMaxLength(4000);
+            e.Property(x => x.Location).IsRequired().HasMaxLength(300);
+            e.Property(x => x.ImageUrl).HasMaxLength(1000);
+
+            e.Property(x => x.Category).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+
+            e.HasIndex(x => x.StartDateTime);
+            e.HasIndex(x => new { x.Status, x.StartDateTime });
+            e.HasIndex(x => x.ClubId);
+            e.HasIndex(x => x.OrganizerId);
+
+            e.HasMany(x => x.Registrations)
+             .WithOne(r => r.Event)
+             .HasForeignKey(r => r.EventId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<EventRegistration>(r =>
+        {
+            r.ToTable("EventRegistrations");
+            r.HasKey(x => x.Id);
+
+            r.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+
+            r.HasIndex(x => new { x.EventId, x.UserId }).IsUnique();
+            r.HasIndex(x => x.UserId);
         });
     }
 }
