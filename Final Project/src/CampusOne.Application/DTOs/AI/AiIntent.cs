@@ -11,6 +11,7 @@
         LostAndFound,
         Marketplace,
         GeneralCampusOne,
+        Library,
         OutOfScope
     }
 }

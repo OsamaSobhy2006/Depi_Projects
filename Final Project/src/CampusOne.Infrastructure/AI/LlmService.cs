@@ -393,6 +393,18 @@ public class LlmService : IAiIntentClassifier
             return AiIntent.Marketplace;
         }
 
+        if (Regex.IsMatch(
+                q,
+                @"\b(library|books?|borrow|borrowing)\b")
+            || q.Contains("المكتبة")
+            || q.Contains("الكتب")
+            || q.Contains("كتاب")
+            || q.Contains("استعارة"))
+        {
+            if (Enum.TryParse<AiIntent>("Library", true, out var libraryIntent))
+                return libraryIntent;
+        }
+
         return null;
     }
 
