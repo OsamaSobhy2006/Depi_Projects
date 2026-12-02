@@ -72,6 +72,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
 
             entity.Property(b => b.FileUrl)
                 .HasMaxLength(2048);
+            entity.Property(b => b.IsDeleted)
+    .IsRequired()
+    .HasDefaultValue(false);
         });
 
         // BorrowRequest Configuration
