@@ -54,6 +54,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
     public DbSet<CampusEvent> Events => Set<CampusEvent>();
     public DbSet<EventRegistration> EventRegistrations => Set<EventRegistration>();
+    public DbSet<SupportMessage> SupportMessages => Set<SupportMessage>();
 
 
     protected override void OnModelCreating(ModelBuilder builder)
