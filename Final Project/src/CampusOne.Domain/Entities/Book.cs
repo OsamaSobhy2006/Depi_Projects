@@ -17,5 +17,7 @@ namespace CampusOne.Domain.Entities
         public string? FileUrl { get; set; }
 
         public bool IsAvailable { get; set; } = true;
+
+        public bool IsDeleted { get; set; } = false;
     }
 }
