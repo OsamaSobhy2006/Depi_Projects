@@ -1,5 +1,4 @@
 ﻿using CampusOne.Application.DTOs;
-using CampusOne.Application.DTOs;
 using CampusOne.Domain.Entities;
 using CampusOne.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
