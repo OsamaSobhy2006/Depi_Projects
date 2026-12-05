@@ -1,10 +1,11 @@
-﻿
-using CampusOne.Infrastructure.Identity;
+﻿using CampusOne.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using CampusOne.Application.DTOs.Auth;
 using CampusOne.Application.Interfaces;
+using CampusOne.Application.Settings;
+using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.IdentityModel.Tokens;
@@ -19,15 +20,24 @@ namespace CampusOne.API.Controllers
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IConfiguration _configuration;
         private readonly IProfilePictureStorage _pictureStorage;
+        private readonly IEmailService _emailService;
+        private readonly EmailSettings _emailSettings;
+        private readonly IWebHostEnvironment _env;
 
         public AuthController(
             UserManager<ApplicationUser> userManager,
             IConfiguration configuration,
-            IProfilePictureStorage pictureStorage)
+            IProfilePictureStorage pictureStorage,
+            IEmailService emailService,
+            IOptions<EmailSettings> emailSettings,
+            IWebHostEnvironment env)
         {
             _userManager = userManager;
             _configuration = configuration;
             _pictureStorage = pictureStorage;
+            _emailService = emailService;
+            _emailSettings = emailSettings.Value;
+            _env = env;
         }
 
         // LOGIN
@@ -263,7 +273,87 @@ namespace CampusOne.API.Controllers
             return Ok(new { message = "Password Changed Successfully" });
         }
 
-        // CREATE JWT TOKEN
+        [AllowAnonymous]
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword(
+            ForgotPasswordRequest request,
+            CancellationToken cancellationToken)
+        {
+            var genericResponse = Ok(new
+            {
+                message = "If the email is registered, a password reset link has been sent."
+            });
+
+            if (string.IsNullOrWhiteSpace(request.Email))
+                return genericResponse;
+
+            var user = await _userManager.FindByEmailAsync(request.Email.Trim());
+            if (user is null)
+                return genericResponse;
+
+            var rawToken = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var encodedEmail = Uri.EscapeDataString(user.Email!);
+            var encodedToken = Uri.EscapeDataString(rawToken);
+            var resetLink = $"{_emailSettings.FrontendResetUrl}?email={encodedEmail}&token={encodedToken}";
+
+            var templatePath = Path.IsPathRooted(_emailSettings.ResetTemplatePath)
+                ? _emailSettings.ResetTemplatePath
+                : Path.Combine(_env.ContentRootPath, _emailSettings.ResetTemplatePath);
+
+            if (!System.IO.File.Exists(templatePath))
+                return StatusCode(500, new { message = "Email template file not found." });
+
+            var htmlTemplate = await System.IO.File.ReadAllTextAsync(templatePath, cancellationToken);
+            var fullName = $"{user.FirstName} {user.LastName}".Trim();
+            var displayName = string.IsNullOrWhiteSpace(fullName) ? user.Email! : fullName;
+
+            var htmlBody = htmlTemplate
+                .Replace("{{UserName}}", displayName)
+                .Replace("{{ResetLink}}", resetLink);
+
+            await _emailService.SendEmailAsync(
+                user.Email!,
+                "Reset Your CampusOne Password",
+                htmlBody,
+                cancellationToken);
+
+            return genericResponse;
+        }
+
+        [AllowAnonymous]
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword(ResetPasswordRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.Email) ||
+                string.IsNullOrWhiteSpace(request.Token) ||
+                string.IsNullOrWhiteSpace(request.NewPassword))
+            {
+                return BadRequest(new
+                {
+                    message = "Email, token, and new password are required."
+                });
+            }
+
+            var user = await _userManager.FindByEmailAsync(request.Email.Trim());
+            if (user is null)
+                return BadRequest(new { message = "Invalid password reset request." });
+
+            var result = await _userManager.ResetPasswordAsync(
+                user,
+                request.Token,
+                request.NewPassword);
+
+            if (!result.Succeeded)
+            {
+                return BadRequest(new
+                {
+                    errors = result.Errors.Select(e => e.Description)
+                });
+            }
+
+            return Ok(new { message = "Password has been reset successfully." });
+        }
+
         private async Task<AuthResponse> CreateTokenResponse(
             ApplicationUser user)
         {

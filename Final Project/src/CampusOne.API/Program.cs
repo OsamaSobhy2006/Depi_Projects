@@ -8,6 +8,7 @@ using CampusOne.Application.Interfaces.Emergency;
 using CampusOne.Application.Interfaces.LostAndFound;
 using CampusOne.Application.Interfaces.UniversityServices;
 using CampusOne.Application.Services;
+using CampusOne.Application.Settings;
 using CampusOne.Infrastructure.AI;
 using CampusOne.Infrastructure.Identity;
 using CampusOne.Infrastructure.LostAndFound;
@@ -43,6 +44,10 @@ builder.Services.AddControllers()
 
 builder.Services.AddScoped<CloudinaryImageService>();
 builder.Services.AddEndpointsApiExplorer();
+
+builder.Services.Configure<EmailSettings>(
+    builder.Configuration.GetSection("EmailSettings"));
+builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 
 // University Services
 builder.Services.AddScoped<IServiceRepository, ServiceRepository>();
