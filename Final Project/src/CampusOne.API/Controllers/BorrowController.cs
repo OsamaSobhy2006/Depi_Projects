@@ -1,13 +1,12 @@
-﻿
-using System.Data;
+﻿using System.Data;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CampusOne.Domain.Entities;
 using CampusOne.Infrastructure.Persistence;
 using Stripe;
 using Stripe.Checkout;
-using Microsoft.AspNetCore.Authorization;
 
 namespace CampusOne.Api.Controllers
 {
@@ -20,7 +19,8 @@ namespace CampusOne.Api.Controllers
         private readonly IConfiguration _configuration;
 
         private const decimal FinePerDay = 50.00m;
-        private const int BorrowingDays = 2;
+        private const int MinBorrowingDays = 1;
+        private const int MaxBorrowingDays = 30;
 
         public BorrowController(
             ApplicationDbContext context,
@@ -50,14 +50,28 @@ namespace CampusOne.Api.Controllers
             return overdueDays * FinePerDay;
         }
 
-        // 1. Borrow Book
+        // 1. Borrow Book (Required Dynamic Duration)
         [HttpPost("request/{bookId}")]
-        public async Task<IActionResult> BorrowBook(int bookId)
+        public async Task<IActionResult> BorrowBook(
+            int bookId,
+            [FromBody] BorrowBookRequest requestBody)
         {
             var userId = GetCurrentUserId();
 
             if (string.IsNullOrEmpty(userId))
                 return Unauthorized("User is not authenticated.");
+
+            if (requestBody == null ||
+                requestBody.DurationDays < MinBorrowingDays ||
+                requestBody.DurationDays > MaxBorrowingDays)
+            {
+                return BadRequest(new
+                {
+                    message = $"Borrow duration is required and must be between {MinBorrowingDays} and {MaxBorrowingDays} days."
+                });
+            }
+
+            var daysToBorrow = requestBody.DurationDays;
 
             // Serializable transaction protects availability
             // when multiple users try to borrow at the same time.
@@ -113,7 +127,7 @@ namespace CampusOne.Api.Controllers
                 BookId = availableCopy.Id,
                 UserId = userId,
                 BorrowDate = borrowDate,
-                DueDate = borrowDate.AddDays(BorrowingDays),
+                DueDate = borrowDate.AddDays(daysToBorrow),
                 Status = "Borrowed",
                 FineAmount = 0,
                 IsFinePaid = false
@@ -128,7 +142,8 @@ namespace CampusOne.Api.Controllers
 
             return Ok(new
             {
-                message = "Book borrowed successfully for 2 days.",
+                message = $"Book borrowed successfully for {daysToBorrow} {(daysToBorrow == 1 ? "day" : "days")}.",
+                durationDays = daysToBorrow,
                 request = new
                 {
                     request.Id,
@@ -511,5 +526,10 @@ namespace CampusOne.Api.Controllers
 
             return Ok();
         }
+    }
+
+    public class BorrowBookRequest
+    {
+        public int DurationDays { get; set; }
     }
 }
