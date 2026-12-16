@@ -146,35 +146,35 @@ CampusOne follows a separated frontend/backend architecture:
 
 ```text
 ┌───────────────────────────────────────────────────────────┐
-│                    Client / Browser                        │
+│                    Client / Browser                       │
 │                                                           │
 │  React 19 + Vite                                          │
 │  Pages · Components · Context · Route Guards              │
-│  API Service Modules · SignalR Client                      │
+│  API Service Modules · SignalR Client                     │
 └───────────────────────────┬───────────────────────────────┘
                             │
                 HTTPS / HTTP│ REST API + SignalR
                             │
 ┌───────────────────────────▼───────────────────────────────┐
-│                 ASP.NET Core Web API                       │
-│                       .NET 10                              │
+│                 ASP.NET Core Web API                      │
+│                       .NET 10                             │
 │                                                           │
 │  Controllers · Authentication · Authorization             │
 │  Application Services · Real-Time Hubs                    │
 └───────────────────────────┬───────────────────────────────┘
                             │
 ┌───────────────────────────▼───────────────────────────────┐
-│                  Application Layers                        │
+│                  Application Layers                       │
 │                                                           │
-│  Domain       Infrastructure       Services                │
-│  Entities     EF Core / Identity   Business Logic           │
-│  Models       Persistence          Application Operations   │
-│  Contracts    SQL Server Access    Service Workflows        │
+│  Domain       Infrastructure       Services               │
+│  Entities     EF Core / Identity   Business Logic         │
+│  Models       Persistence          Application Operations │
+│  Contracts    SQL Server Access    Service Workflows      │
 └───────────────────────────┬───────────────────────────────┘
                             │
 ┌───────────────────────────▼───────────────────────────────┐
-│                    SQL Server                              │
-│             Persistent application data                    │
+│                    SQL Server                             │
+│             Persistent application data                   │
 └───────────────────────────────────────────────────────────┘
 ```
 
